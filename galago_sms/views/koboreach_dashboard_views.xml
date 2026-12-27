@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_koboreach_dashboard_form" model="ir.ui.view">
+        <field name="name">koboreach.dashboard.form</field>
+        <field name="model">koboreach.dashboard</field>
+        <field name="arch" type="xml">
+            <form string="KoboReach">
+                <header>
+                    <button name="action_refresh" type="object" string="Refresh balance &amp; senders" class="btn-primary"/>
+                    <button name="action_open_topup" type="object" string="Buy credits" class="btn-secondary" invisible="not topup_url"/>
+                </header>
+                <sheet>
+                    <group>
+                        <group string="Wallet">
+                            <field name="company_id" readonly="1"/>
+                            <field name="available_credits"/>
+                            <field name="held_credits"/>
+                            <field name="last_checked_at"/>
+                        </group>
+                        <group string="Top-up">
+                            <field name="topup_url" widget="url" readonly="1"/>
+                            <field name="status_message" readonly="1"/>
+                        </group>
+                    </group>
+                    <group string="Approved sender IDs">
+                        <field name="approved_senders" nolabel="1" colspan="2" readonly="1"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_koboreach_dashboard" model="ir.actions.act_window">
+        <field name="name">KoboReach Wallet</field>
+        <field name="res_model">koboreach.dashboard</field>
+        <field name="view_mode">form</field>
+        <field name="target">current</field>
+    </record>
+
+    <menuitem id="menu_koboreach_dashboard" parent="menu_koboreach_root"
+              action="action_koboreach_dashboard" sequence="10" groups="base.group_user"/>
+</odoo>

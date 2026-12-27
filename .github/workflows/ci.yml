@@ -1,0 +1,67 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  odoo:
+    name: Odoo 20 add-on tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: odoo
+          POSTGRES_PASSWORD: odoo
+          POSTGRES_DB: odoo
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U odoo -d odoo"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Compile Python sources
+        run: python3 -m compileall -q galago_sms
+
+      - name: Build versioned add-on zip
+        run: ./scripts/package_odoo_addon.sh
+
+      - name: Run Odoo 20 add-on tests
+        run: |
+          set +e
+          docker run --rm --network host \
+            -e HOST=127.0.0.1 -e PORT=5432 -e USER=odoo -e PASSWORD=odoo \
+            -v "$GITHUB_WORKSPACE:/mnt/extra-addons:ro" \
+            odoo:20.0 \
+            -d odoo_test \
+            -i galago_sms \
+            --without-demo=True \
+            --test-enable \
+            --test-tags=/galago_sms \
+            --stop-after-init \
+            --addons-path=/usr/lib/python3/dist-packages/odoo/addons,/mnt/extra-addons \
+            --log-level=test > odoo-test.log 2>&1
+          status=$?
+          set -e
+          grep -E "Starting Test|tests when loading|ERROR|CRITICAL|FAIL" odoo-test.log || true
+          if [ "$status" -ne 0 ]; then
+            tail -n 120 odoo-test.log
+          fi
+          exit "$status"
