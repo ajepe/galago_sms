@@ -1,25 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
-    <record id="view_sms_sms_form_koboreach" model="ir.ui.view">
-        <field name="name">sms.sms.form.koboreach</field>
+    <record id="view_sms_sms_form_kestrel" model="ir.ui.view">
+        <field name="name">sms.sms.form.kestrel</field>
         <field name="model">sms.sms</field>
         <field name="inherit_id" ref="sms.sms_tsms_view_form"/>
         <field name="arch" type="xml">
             <xpath expr="//field[@name='failure_type']" position="after">
-                <field name="koboreach_message_id" readonly="1" invisible="not koboreach_message_id"/>
-                <field name="koboreach_last_error" readonly="1" invisible="not koboreach_last_error"/>
+                <field name="kestrel_message_id" readonly="1" invisible="not kestrel_message_id"/>
+                <field name="kestrel_last_error" readonly="1" invisible="not kestrel_last_error"/>
             </xpath>
         </field>
     </record>
 
-    <record id="view_sms_sms_list_koboreach" model="ir.ui.view">
-        <field name="name">sms.sms.list.koboreach</field>
+    <record id="view_sms_sms_list_kestrel" model="ir.ui.view">
+        <field name="name">sms.sms.list.kestrel</field>
         <field name="model">sms.sms</field>
         <field name="inherit_id" ref="sms.sms_sms_view_tree"/>
         <field name="arch" type="xml">
             <xpath expr="//field[@name='failure_type']" position="after">
-                <field name="koboreach_message_id" optional="hide"/>
-                <field name="koboreach_last_error" optional="hide"/>
+                <field name="kestrel_message_id" optional="hide"/>
+                <field name="kestrel_last_error" optional="hide"/>
             </xpath>
         </field>
     </record>

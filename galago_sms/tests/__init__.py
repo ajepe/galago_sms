@@ -1,2 +1,2 @@
-from . import test_koboreach_client
-from . import test_koboreach_gateway
+from . import test_kestrel_client
+from . import test_kestrel_gateway

@@ -1,4 +1,4 @@
-"""HTTP client for the KoboReach tenant API.
+"""HTTP client for the Kestrel tenant API.
 
 This module is pure Python (no Odoo imports) so it can be unit-tested and reused.
 It never logs or embeds the API key in exception messages.
@@ -11,14 +11,14 @@ import requests
 DEFAULT_TIMEOUT = 10.0
 
 
-class KoboReachError(Exception):
+class KestrelError(Exception):
     """Base error with a safe, user-presentable message."""
 
     def __init__(
         self,
         message,
         *,
-        code="koboreach_error",
+        code="kestrel_error",
         status_code=None,
         fields=None,
         ambiguous=False,
@@ -34,17 +34,17 @@ class KoboReachError(Exception):
         return self.message
 
 
-class KoboReachConfigurationError(KoboReachError):
-    def __init__(self, message="KoboReach API base URL and API key must be configured."):
+class KestrelConfigurationError(KestrelError):
+    def __init__(self, message="Kestrel API base URL and API key must be configured."):
         super().__init__(message, code="configuration_error")
 
 
-class KoboReachConnectionError(KoboReachError):
+class KestrelConnectionError(KestrelError):
     def __init__(self, message, *, ambiguous=False):
         super().__init__(message, code="network_error", ambiguous=ambiguous)
 
 
-class KoboReachApiError(KoboReachError):
+class KestrelApiError(KestrelError):
     def __init__(self, message, *, code="api_error", status_code=None, fields=None, ambiguous=False):
         super().__init__(
             message,
@@ -55,17 +55,17 @@ class KoboReachApiError(KoboReachError):
         )
 
 
-class KoboReachClient:
-    """Small client for the KoboReach /api/v1/ tenant endpoints."""
+class KestrelClient:
+    """Small client for the Kestrel /api/v1/ tenant endpoints."""
 
     def __init__(self, base_url, api_key, *, timeout=DEFAULT_TIMEOUT):
         base_url = (base_url or "").strip().rstrip("/")
         api_key = (api_key or "").strip()
         if not base_url or not api_key:
-            raise KoboReachConfigurationError()
+            raise KestrelConfigurationError()
         if not base_url.startswith(("http://", "https://")):
-            raise KoboReachConfigurationError(
-                "KoboReach API base URL must start with http:// or https://."
+            raise KestrelConfigurationError(
+                "Kestrel API base URL must start with http:// or https://."
             )
         self.base_url = base_url
         self._api_key = api_key
@@ -103,8 +103,8 @@ class KoboReachClient:
                 timeout=self.timeout,
             )
         except requests.RequestException as exc:
-            raise KoboReachConnectionError(
-                "Could not reach KoboReach. Check the API URL and network connection.",
+            raise KestrelConnectionError(
+                "Could not reach Kestrel. Check the API URL and network connection.",
                 ambiguous=ambiguous_on_network_error,
             ) from exc
 
@@ -112,8 +112,8 @@ class KoboReachClient:
         try:
             payload = response.json()
         except ValueError as exc:
-            raise KoboReachError(
-                "KoboReach returned an unreadable response (HTTP %s)." % status,
+            raise KestrelError(
+                "Kestrel returned an unreadable response (HTTP %s)." % status,
                 code="invalid_response",
                 status_code=status,
                 ambiguous=ambiguous_on_network_error and status >= 500,
@@ -123,16 +123,16 @@ class KoboReachClient:
             error = payload.get("error") if isinstance(payload, dict) else None
             if not isinstance(error, dict):
                 error = {}
-            raise KoboReachApiError(
-                error.get("message") or "KoboReach rejected the request (HTTP %s)." % status,
+            raise KestrelApiError(
+                error.get("message") or "Kestrel rejected the request (HTTP %s)." % status,
                 code=error.get("code") or "http_error",
                 status_code=status,
                 fields=error.get("fields"),
                 ambiguous=ambiguous_on_network_error and status >= 500,
             )
         if not isinstance(payload, dict):
-            raise KoboReachError(
-                "KoboReach returned an unexpected response.",
+            raise KestrelError(
+                "Kestrel returned an unexpected response.",
                 code="invalid_response",
                 status_code=status,
             )
@@ -159,8 +159,8 @@ class KoboReachClient:
         client_reference=None,
     ):
         if not idempotency_key:
-            raise KoboReachError(
-                "An idempotency key is required to send SMS through KoboReach.",
+            raise KestrelError(
+                "An idempotency key is required to send SMS through Kestrel.",
                 code="missing_idempotency_key",
             )
         payload = {

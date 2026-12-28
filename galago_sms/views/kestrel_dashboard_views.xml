@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
-    <record id="view_koboreach_dashboard_form" model="ir.ui.view">
-        <field name="name">koboreach.dashboard.form</field>
-        <field name="model">koboreach.dashboard</field>
+    <record id="view_kestrel_dashboard_form" model="ir.ui.view">
+        <field name="name">kestrel.dashboard.form</field>
+        <field name="model">kestrel.dashboard</field>
         <field name="arch" type="xml">
-            <form string="KoboReach">
+            <form string="Kestrel">
                 <header>
                     <button name="action_refresh" type="object" string="Refresh balance &amp; senders" class="btn-primary"/>
                     <button name="action_open_topup" type="object" string="Buy credits" class="btn-secondary" invisible="not topup_url"/>
@@ -30,13 +30,13 @@
         </field>
     </record>
 
-    <record id="action_koboreach_dashboard" model="ir.actions.act_window">
-        <field name="name">KoboReach Wallet</field>
-        <field name="res_model">koboreach.dashboard</field>
+    <record id="action_kestrel_dashboard" model="ir.actions.act_window">
+        <field name="name">Kestrel Wallet</field>
+        <field name="res_model">kestrel.dashboard</field>
         <field name="view_mode">form</field>
         <field name="target">current</field>
     </record>
 
-    <menuitem id="menu_koboreach_dashboard" parent="menu_koboreach_root"
-              action="action_koboreach_dashboard" sequence="10" groups="base.group_user"/>
+    <menuitem id="menu_kestrel_dashboard" parent="menu_kestrel_root"
+              action="action_kestrel_dashboard" sequence="10" groups="base.group_user"/>
 </odoo>

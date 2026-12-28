@@ -1,4 +1,4 @@
-"""Odoo SMS provider adapter for KoboReach."""
+"""Odoo SMS provider adapter for Kestrel."""
 
 from __future__ import annotations
 
@@ -7,18 +7,18 @@ import logging
 from odoo import _
 from odoo.addons.sms.tools.sms_api import SmsApiBase
 
-from .koboreach_client import (
-    KoboReachApiError,
-    KoboReachConfigurationError,
-    KoboReachConnectionError,
-    KoboReachError,
+from .kestrel_client import (
+    KestrelApiError,
+    KestrelConfigurationError,
+    KestrelConnectionError,
+    KestrelError,
 )
 
 _logger = logging.getLogger(__name__)
 
 
-class SmsApiKoboReach(SmsApiBase):
-    """Send Odoo SMS batches through the KoboReach tenant API."""
+class SmsApiKestrel(SmsApiBase):
+    """Send Odoo SMS batches through the Kestrel tenant API."""
 
     PROVIDER_TO_SMS_FAILURE_TYPE = SmsApiBase.PROVIDER_TO_SMS_FAILURE_TYPE | {
         "insufficient_credit": "sms_credit",
@@ -29,27 +29,27 @@ class SmsApiKoboReach(SmsApiBase):
         errors.update(
             {
                 "insufficient_credit": _(
-                    "Your KoboReach wallet does not have enough credits. Top up in the KoboReach portal."
+                    "Your Kestrel wallet does not have enough credits. Top up in the Kestrel portal."
                 ),
                 "wrong_number_format": _(
                     "The phone number is not a valid Nigerian mobile number."
                 ),
                 "sms_number_missing": _("The recipient phone number is missing."),
-                "koboreach_sender_missing": _(
+                "kestrel_sender_missing": _(
                     "No default sender ID is configured. Sync approved senders and choose one "
-                    "in KoboReach settings."
+                    "in Kestrel settings."
                 ),
-                "koboreach_sender_unavailable": _(
-                    "The selected sender ID is not approved for this KoboReach account."
+                "kestrel_sender_unavailable": _(
+                    "The selected sender ID is not approved for this Kestrel account."
                 ),
-                "koboreach_ambiguous": _(
-                    "KoboReach did not confirm whether the SMS was accepted. Check the "
-                    "KoboReach portal before resending; it was not retried automatically."
+                "kestrel_ambiguous": _(
+                    "Kestrel did not confirm whether the SMS was accepted. Check the "
+                    "Kestrel portal before resending; it was not retried automatically."
                 ),
-                "koboreach_not_configured": _(
-                    "KoboReach is not configured. Enter the API base URL and API key in settings."
+                "kestrel_not_configured": _(
+                    "Kestrel is not configured. Enter the API base URL and API key in settings."
                 ),
-                "koboreach_error": _("KoboReach rejected the SMS."),
+                "kestrel_error": _("Kestrel rejected the SMS."),
             }
         )
         return errors
@@ -79,22 +79,22 @@ class SmsApiKoboReach(SmsApiBase):
                 "failure_reason": str(self._get_sms_api_error_messages()["sms_number_missing"]),
             }
 
-        sender = company.koboreach_default_sender_id
+        sender = company.kestrel_default_sender_id
         if not sender or not sender.active or sender.company_id != company:
             return {
                 "uuid": uuid,
-                "state": "koboreach_sender_missing",
+                "state": "kestrel_sender_missing",
                 "failure_reason": str(
-                    self._get_sms_api_error_messages()["koboreach_sender_missing"]
+                    self._get_sms_api_error_messages()["kestrel_sender_missing"]
                 ),
             }
 
         try:
-            client = company._koboreach_client()
-        except KoboReachConfigurationError as exc:
+            client = company._kestrel_client()
+        except KestrelConfigurationError as exc:
             return {
                 "uuid": uuid,
-                "state": "koboreach_not_configured",
+                "state": "kestrel_not_configured",
                 "failure_reason": exc.message,
             }
 
@@ -106,42 +106,42 @@ class SmsApiKoboReach(SmsApiBase):
                 idempotency_key="odoo:%s" % uuid,
                 client_reference=uuid,
             )
-        except KoboReachApiError as exc:
+        except KestrelApiError as exc:
             return self._api_error_result(company, uuid, exc)
-        except KoboReachConnectionError as exc:
+        except KestrelConnectionError as exc:
             if exc.ambiguous:
                 return {
                     "uuid": uuid,
-                    "state": "koboreach_ambiguous",
+                    "state": "kestrel_ambiguous",
                     "failure_reason": str(
-                        self._get_sms_api_error_messages()["koboreach_ambiguous"]
+                        self._get_sms_api_error_messages()["kestrel_ambiguous"]
                     ),
                 }
             return {
                 "uuid": uuid,
-                "state": "koboreach_unavailable",
-                "failure_reason": "Could not reach KoboReach. Check the API URL and network connection.",
+                "state": "kestrel_unavailable",
+                "failure_reason": "Could not reach Kestrel. Check the API URL and network connection.",
             }
-        except KoboReachConfigurationError as exc:
+        except KestrelConfigurationError as exc:
             return {
                 "uuid": uuid,
-                "state": "koboreach_not_configured",
+                "state": "kestrel_not_configured",
                 "failure_reason": exc.message,
             }
-        except KoboReachError as exc:
-            _logger.warning("KoboReach SMS error for uuid=%s code=%s", uuid, exc.code)
+        except KestrelError as exc:
+            _logger.warning("Kestrel SMS error for uuid=%s code=%s", uuid, exc.code)
             return {
                 "uuid": uuid,
-                "state": "koboreach_error",
+                "state": "kestrel_error",
                 "failure_reason": exc.message,
             }
         except Exception:  # pragma: no cover - defensive provider boundary
-            _logger.exception("Unexpected KoboReach error for SMS uuid=%s", uuid)
+            _logger.exception("Unexpected Kestrel error for SMS uuid=%s", uuid)
             return {
                 "uuid": uuid,
-                "state": "koboreach_ambiguous",
+                "state": "kestrel_ambiguous",
                 "failure_reason": str(
-                    self._get_sms_api_error_messages()["koboreach_ambiguous"]
+                    self._get_sms_api_error_messages()["kestrel_ambiguous"]
                 ),
             }
 
@@ -149,7 +149,7 @@ class SmsApiKoboReach(SmsApiBase):
             "uuid": uuid,
             "state": "success",
             "failure_reason": False,
-            "koboreach_message_id": response.get("id"),
+            "kestrel_message_id": response.get("id"),
         }
 
     def _api_error_result(self, company, uuid, exc):
@@ -157,11 +157,11 @@ class SmsApiKoboReach(SmsApiBase):
         if exc.ambiguous:
             return {
                 "uuid": uuid,
-                "state": "koboreach_ambiguous",
-                "failure_reason": str(messages["koboreach_ambiguous"]),
+                "state": "kestrel_ambiguous",
+                "failure_reason": str(messages["kestrel_ambiguous"]),
             }
         if exc.code == "insufficient_credits":
-            topup_url = company._koboreach_topup_url()
+            topup_url = company._kestrel_topup_url()
             reason = exc.message
             if topup_url:
                 reason = "%s Top up: %s" % (reason, topup_url)
@@ -179,24 +179,24 @@ class SmsApiKoboReach(SmsApiBase):
         if exc.code == "sender_not_available":
             return {
                 "uuid": uuid,
-                "state": "koboreach_sender_unavailable",
+                "state": "kestrel_sender_unavailable",
                 "failure_reason": "%s %s"
-                % (exc.message, str(messages["koboreach_sender_unavailable"])),
+                % (exc.message, str(messages["kestrel_sender_unavailable"])),
             }
         if exc.code == "configuration_error":
             return {
                 "uuid": uuid,
-                "state": "koboreach_not_configured",
+                "state": "kestrel_not_configured",
                 "failure_reason": exc.message,
             }
         _logger.warning(
-            "KoboReach rejected SMS uuid=%s code=%s status=%s",
+            "Kestrel rejected SMS uuid=%s code=%s status=%s",
             uuid,
             exc.code,
             exc.status_code,
         )
         return {
             "uuid": uuid,
-            "state": "koboreach_error",
+            "state": "kestrel_error",
             "failure_reason": exc.message,
         }

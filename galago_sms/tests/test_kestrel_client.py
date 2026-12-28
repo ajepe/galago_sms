@@ -3,14 +3,14 @@ from unittest.mock import Mock, patch
 import requests
 from odoo.tests.common import TransactionCase
 
-from odoo.addons.galago_sms.tools.koboreach_client import (
-    KoboReachApiError,
-    KoboReachClient,
-    KoboReachConfigurationError,
-    KoboReachConnectionError,
+from odoo.addons.galago_sms.tools.kestrel_client import (
+    KestrelApiError,
+    KestrelClient,
+    KestrelConfigurationError,
+    KestrelConnectionError,
 )
 
-REQUEST_PATH = "odoo.addons.galago_sms.tools.koboreach_client.requests.request"
+REQUEST_PATH = "odoo.addons.galago_sms.tools.kestrel_client.requests.request"
 
 
 def make_response(status, payload):
@@ -20,13 +20,13 @@ def make_response(status, payload):
     return response
 
 
-class TestKoboReachClient(TransactionCase):
+class TestKestrelClient(TransactionCase):
     def test_send_message_headers_payload_and_idempotency(self):
         with patch(REQUEST_PATH) as request:
             request.return_value = make_response(
                 201, {"id": "msg-1", "delivery_status": "queued", "billing_status": "held"}
             )
-            client = KoboReachClient("https://kr.test/api/v1/", "kr_live_prefix.secret")
+            client = KestrelClient("https://kr.test/api/v1/", "ks_live_prefix.secret")
             result = client.send_message(
                 sender_id="ACME",
                 to="+2348031234567",
@@ -38,7 +38,7 @@ class TestKoboReachClient(TransactionCase):
         self.assertEqual(result["id"], "msg-1")
         args, kwargs = request.call_args
         self.assertEqual(args, ("POST", "https://kr.test/api/v1/messages/"))
-        self.assertEqual(kwargs["headers"]["Authorization"], "Bearer kr_live_prefix.secret")
+        self.assertEqual(kwargs["headers"]["Authorization"], "Bearer ks_live_prefix.secret")
         self.assertEqual(kwargs["headers"]["Idempotency-Key"], "odoo:abc")
         self.assertEqual(kwargs["headers"]["Content-Type"], "application/json")
         self.assertEqual(
@@ -63,8 +63,8 @@ class TestKoboReachClient(TransactionCase):
                     }
                 },
             )
-            client = KoboReachClient("https://kr.test/api/v1", "kr_live_prefix.secret")
-            with self.assertRaises(KoboReachApiError) as caught:
+            client = KestrelClient("https://kr.test/api/v1", "ks_live_prefix.secret")
+            with self.assertRaises(KestrelApiError) as caught:
                 client.send_message(
                     sender_id="ACME",
                     to="+2348031234567",
@@ -74,12 +74,12 @@ class TestKoboReachClient(TransactionCase):
         self.assertEqual(caught.exception.code, "insufficient_credits")
         self.assertEqual(caught.exception.status_code, 402)
         self.assertFalse(caught.exception.ambiguous)
-        self.assertNotIn("kr_live_prefix.secret", str(caught.exception))
+        self.assertNotIn("ks_live_prefix.secret", str(caught.exception))
 
     def test_network_failure_on_send_is_ambiguous_but_balance_is_not(self):
         with patch(REQUEST_PATH, side_effect=requests.Timeout("timeout")):
-            client = KoboReachClient("https://kr.test/api/v1", "kr_live_prefix.secret")
-            with self.assertRaises(KoboReachConnectionError) as send_error:
+            client = KestrelClient("https://kr.test/api/v1", "ks_live_prefix.secret")
+            with self.assertRaises(KestrelConnectionError) as send_error:
                 client.send_message(
                     sender_id="ACME",
                     to="+2348031234567",
@@ -87,8 +87,8 @@ class TestKoboReachClient(TransactionCase):
                     idempotency_key="key-1",
                 )
             self.assertTrue(send_error.exception.ambiguous)
-            self.assertNotIn("kr_live_prefix.secret", str(send_error.exception))
-            with self.assertRaises(KoboReachConnectionError) as balance_error:
+            self.assertNotIn("ks_live_prefix.secret", str(send_error.exception))
+            with self.assertRaises(KestrelConnectionError) as balance_error:
                 client.get_balance()
             self.assertFalse(balance_error.exception.ambiguous)
 
@@ -97,8 +97,8 @@ class TestKoboReachClient(TransactionCase):
             request.return_value = make_response(
                 503, {"error": {"code": "service_unavailable", "message": "Try later"}}
             )
-            client = KoboReachClient("https://kr.test/api/v1", "kr_live_prefix.secret")
-            with self.assertRaises(KoboReachApiError) as caught:
+            client = KestrelClient("https://kr.test/api/v1", "ks_live_prefix.secret")
+            with self.assertRaises(KestrelApiError) as caught:
                 client.send_message(
                     sender_id="ACME",
                     to="+2348031234567",
@@ -110,5 +110,5 @@ class TestKoboReachClient(TransactionCase):
 
     def test_configuration_validation(self):
         for base_url, api_key in (("", "key"), ("https://kr.test", ""), ("ftp://kr.test", "key")):
-            with self.assertRaises(KoboReachConfigurationError):
-                KoboReachClient(base_url, api_key)
+            with self.assertRaises(KestrelConfigurationError):
+                KestrelClient(base_url, api_key)

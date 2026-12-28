@@ -1,3 +1,3 @@
-from .sms_api import SmsApiKoboReach
+from .sms_api import SmsApiKestrel
 
-__all__ = ["SmsApiKoboReach"]
+__all__ = ["SmsApiKestrel"]
